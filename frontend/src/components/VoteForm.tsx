@@ -1,9 +1,9 @@
 'use client'
 
 import { useWallet } from '@solana/wallet-adapter-react'
-import { PublicKey } from '@solana/web3.js'
+import { PublicKey, Connection, clusterApiUrl } from '@solana/web3.js'
 import * as anchor from '@coral-xyz/anchor'
-import idl from '@/public/idl/bags_dao.json'
+import idl from '@/idl/bags_dao.json'
 import { useState, useCallback } from 'react'
 
 interface VoteFormProps {
@@ -28,8 +28,8 @@ export default function VoteForm({ daoAddress, proposalId }: VoteFormProps) {
     try {
       const programID = new PublicKey(process.env.NEXT_PUBLIC_PROGRAM_ID!)
       const network = process.env.NEXT_PUBLIC_NETWORK || 'devnet'
-      const connection = new anchor.Web3.Connection(
-        anchor.Web3.clusterApiUrl(network as anchor.Cluster),
+      const connection = new Connection(
+        clusterApiUrl(network as anchor.Cluster),
         'confirmed'
       )
 

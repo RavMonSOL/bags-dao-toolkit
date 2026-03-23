@@ -8,7 +8,7 @@ import CreateProposalButton from '@/components/CreateProposalButton'
 import { useWallet } from '@solana/wallet-adapter-react'
 
 export default function DaoDashboard() {
-  const { daoAddress } = useParams()
+  const { daoAddress } = useParams<{ daoAddress: string }>()
   const { publicKey } = useWallet()
   const [daoInfo, setDaoInfo] = useState<any>(null)
   const [loading, setLoading] = useState(true)

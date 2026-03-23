@@ -2,9 +2,9 @@
 
 import { useState, useCallback } from 'react'
 import { useWallet } from '@solana/wallet-adapter-react'
-import { PublicKey, SystemProgram, Transaction } from '@solana/web3.js'
+import { PublicKey, SystemProgram, Connection, clusterApiUrl, Keypair } from '@solana/web3.js'
 import * as anchor from '@coral-xyz/anchor'
-import idl from '@/public/idl/bags_dao.json'
+import idl from '@/idl/bags_dao.json'
 
 interface CreateDaoModalProps {
   onClose: () => void
@@ -30,8 +30,8 @@ export default function CreateDaoModal({ onClose }: CreateDaoModalProps) {
     try {
       const programID = new PublicKey(process.env.NEXT_PUBLIC_PROGRAM_ID!)
       const network = process.env.NEXT_PUBLIC_NETWORK || 'devnet'
-      const connection = new anchor.Web3.Connection(
-        anchor.Web3.clusterApiUrl(network as anchor.Cluster),
+      const connection = new Connection(
+        clusterApiUrl(network as anchor.Cluster),
         'confirmed'
       )
 
@@ -40,7 +40,7 @@ export default function CreateDaoModal({ onClose }: CreateDaoModalProps) {
         wallet: { publicKey, signTransaction, sendTransaction },
       })
 
-      const daoAccount = anchor.web3.Keypair.generate()
+      const daoAccount = Keypair.generate()
 
       const tx = await program.rpc.initializeDao(name, description, {
         accounts: {

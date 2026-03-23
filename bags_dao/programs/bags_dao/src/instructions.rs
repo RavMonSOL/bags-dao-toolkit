@@ -32,7 +32,7 @@ pub struct Vote<'info> {
 pub struct ExecuteProposal<'info> {
     #[account(mut)]
     pub proposal: Account<'info, Proposal>,
-    #[account(constraint = !proposal.executed)]
+    #[account(mut)]
     pub user: Signer<'info>,
 }
 
@@ -47,6 +47,8 @@ pub fn initialize_dao(ctx: Context<InitializeDao>, name: String, description: St
 
 pub fn create_proposal(ctx: Context<CreateProposal>, title: String, description: String) -> Result<()> {
     let proposal = &mut ctx.accounts.proposal;
+    let dao = &mut ctx.accounts.dao;
+
     proposal.dao = ctx.accounts.dao.key();
     proposal.title = title;
     proposal.description = description;
@@ -55,24 +57,25 @@ pub fn create_proposal(ctx: Context<CreateProposal>, title: String, description:
     proposal.executed = false;
     proposal.bump = *ctx.bumps.get("proposal").unwrap();
 
-    let dao = &mut ctx.accounts.dao;
-    dao.proposal_count += 1;
+    dao.proposal_count = dao.proposal_count.checked_add(1).unwrap();
     Ok(())
 }
 
 pub fn vote(ctx: Context<Vote>, proposal_id: u64, approve: bool) -> Result<()> {
     let proposal = &mut ctx.accounts.proposal;
+    // Simple voting without tracking individual votes (MVP)
     if approve {
-        proposal.yes_votes += 1;
+        proposal.yes_votes = proposal.yes_votes.checked_add(1).unwrap();
     } else {
-        proposal.no_votes += 1;
+        proposal.no_votes = proposal.no_votes.checked_add(1).unwrap();
     }
     Ok(())
 }
 
 pub fn execute_proposal(ctx: Context<ExecuteProposal>, proposal_id: u64) -> Result<()> {
     let proposal = &mut ctx.accounts.proposal;
-    require!(proposal.yes_votes > proposal.no_votes, errors::ErrorCode::NotEnoughVotes);
+    require!(proposal.yes_votes > proposal.no_votes, ErrorCode::NotEnoughVotes);
+    require!(!proposal.executed, ErrorCode::AlreadyExecuted);
     proposal.executed = true;
     Ok(())
 }

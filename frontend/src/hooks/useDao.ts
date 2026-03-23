@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useConnection, useWallet } from '@solana/wallet-adapter-react'
 import { PublicKey, SystemProgram, Transaction } from '@solana/web3.js'
 import * as anchor from '@coral-xyz/anchor'
-import idl from '@/public/idl/bags_dao.json'
+import idl from '@/idl/bags_dao.json'
 
 export default function useDao() {
   const { connection } = useConnection()

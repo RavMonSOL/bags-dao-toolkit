@@ -3,13 +3,13 @@
 import { useParams, useRouter } from 'next/navigation'
 import { useState, useCallback } from 'react'
 import { useWallet } from '@solana/wallet-adapter-react'
-import { PublicKey, SystemProgram, Transaction } from '@solana/web3.js'
+import { PublicKey, SystemProgram, Transaction, Connection, clusterApiUrl } from '@solana/web3.js'
 import * as anchor from '@coral-xyz/anchor'
-import idl from '@/public/idl/bags_dao.json'
+import idl from '@/idl/bags_dao.json'
 import { v4 as uuidv4 } from 'uuid'
 
 export default function CreateProposalPage() {
-  const { daoAddress } = useParams()
+  const { daoAddress } = useParams<{ daoAddress: string }>()
   const router = useRouter()
   const { publicKey, signTransaction, sendTransaction } = useWallet()
   const [title, setTitle] = useState('')
@@ -30,8 +30,8 @@ export default function CreateProposalPage() {
     try {
       const programID = new PublicKey(process.env.NEXT_PUBLIC_PROGRAM_ID!)
       const network = process.env.NEXT_PUBLIC_NETWORK || 'devnet'
-      const connection = new anchor.Web3.Connection(
-        anchor.Web3.clusterApiUrl(network as anchor.Cluster),
+      const connection = new Connection(
+        clusterApiUrl(network as anchor.Cluster),
         'confirmed'
       )
 
@@ -40,10 +40,10 @@ export default function CreateProposalPage() {
         wallet: { publicKey, signTransaction, sendTransaction },
       })
 
-      const daoPK = new PublicKey(daoAddress as string)
+      const daoPK = new PublicKey(daoAddress)
 
       // Get PDA for proposal account
-      const [proposalPda] = anchor.web3.PublicKey.findProgramAddressSync(
+      const [proposalPda] = PublicKey.findProgramAddressSync(
         [Buffer.from('proposal'), uuidv4().replace(/-/g, '').slice(0, 8)],
         programID
       )

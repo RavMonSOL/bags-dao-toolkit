@@ -6,7 +6,7 @@ import { PublicKey } from '@solana/web3.js'
 import VoteForm from '@/components/VoteForm'
 
 export default function ProposalDetail() {
-  const { daoAddress, proposalId } = useParams()
+  const { daoAddress, proposalId } = useParams<{ daoAddress: string; proposalId: string }>()
   const router = useRouter()
   const [proposal, setProposal] = useState<any>(null)
 
@@ -50,7 +50,7 @@ export default function ProposalDetail() {
         </div>
 
         <div className="flex justify-center">
-          <VoteForm daoAddress={daoAddress as string} proposalId={proposalId as string} />
+          <VoteForm daoAddress={daoAddress} proposalId={proposalId} />
         </div>
       </div>
     </div>

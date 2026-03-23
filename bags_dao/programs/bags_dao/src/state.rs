@@ -18,3 +18,12 @@ pub struct Proposal {
     pub executed: bool,
     pub bump: u8,
 }
+
+#[account]
+pub struct VoteRecord {
+    pub voter: Pubkey,
+    pub proposal: Pubkey,
+    pub has_voted: bool,
+    pub vote: bool, // true = yes, false = no
+    pub bump: u8,
+}
