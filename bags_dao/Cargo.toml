@@ -1,0 +1,7 @@
+[workspace]
+members = [
+    "programs/bags_dao"
+]
+
+[profile.release]
+overflow-checks = true

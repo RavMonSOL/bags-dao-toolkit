@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bags DAO Toolkit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #0a0a0a; color: #fff; font-family: Arial, sans-serif; }
+    .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+    .card { background: #1f2937; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+    .btn { background: #2563eb; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; }
+    .btn:disabled { background: #4b5563; cursor: not-allowed; }
+    .input, .textarea { width: 100%; background: #374151; border: 1px solid #4b5563; color: white; padding: 10px; border-radius: 6px; margin-bottom: 10px; }
+    .error { color: #f87171; }
+    .success { color: #34d399; }
+    .proposal-card { border-left: 3px solid #2563eb; padding-left: 10px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="flex justify-between items-center mb-8">
+      <h1 class="text-2xl font-bold">🦞 Bags DAO Toolkit</h1>
+      <button id="connectBtn" class="btn">Connect Wallet</button>
+    </header>
+
+    <div id="walletSection" class="card hidden">
+      <p>Connected: <span id="walletPubkey" class="font-mono text-sm break-all"></span></p>
+      <div class="mt-4 space-x-2">
+        <button id="createDaoBtn" class="btn">Create DAO</button>
+      </div>
+    </div>
+
+    <!-- Create DAO Modal -->
+    <div id="createDaoModal" class="card hidden">
+      <h2 class="text-xl font-bold mb-4">Create New DAO</h2>
+      <input id="daoName" class="input" placeholder="DAO Name">
+      <textarea id="daoDesc" class="textarea" placeholder="Description"></textarea>
+      <div class="flex space-x-2">
+        <button id="cancelDaoBtn" class="btn" style="background:#4b5563">Cancel</button>
+        <button id="submitDaoBtn" class="btn">Create DAO</button>
+      </div>
+      <p id="daoError" class="error mt-2"></p>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" class="hidden">
+      <div class="card">
+        <h2 class="text-xl font-bold mb-2" id="daoNameDisplay"></h2>
+        <p class="text-gray-400 mb-2" id="daoDescDisplay"></p>
+        <p class="text-xs font-mono text-gray-500" id="daoAddressDisplay"></p>
+        <div class="mt-4">
+          <button id="newProposalBtn" class="btn">New Proposal</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="text-lg font-bold mb-4">Proposals</h3>
+        <div id="proposalsList"></div>
+      </div>
+    </div>
+
+    <!-- Create Proposal Modal -->
+    <div id="createProposalModal" class="card hidden">
+      <h2 class="text-xl font-bold mb-4">Create Proposal</h2>
+      <input id="propTitle" class="input" placeholder="Title">
+      <textarea id="propDesc" class="textarea" placeholder="Description"></textarea>
+      <div class="flex space-x-2">
+        <button id="cancelPropBtn" class="btn" style="background:#4b5563">Cancel</button>
+        <button id="submitPropBtn" class="btn">Submit</button>
+      </div>
+      <p id="propError" class="error mt-2"></p>
+    </div>
+
+    <!-- Vote Modal -->
+    <div id="voteModal" class="card hidden">
+      <h2 class="text-xl font-bold mb-2" id="voteTitle"></h2>
+      <p class="text-gray-400 mb-4" id="voteDesc"></p>
+      <div class="flex space-x-2">
+        <button id="voteYesBtn" class="btn" style="background:#16a34a">Yes</button>
+        <button id="voteNoBtn" class="btn" style="background:#dc2626">No</button>
+        <button id="closeVoteBtn" class="btn" style="background:#4b5563">Close</button>
+      </div>
+      <p id="voteError" class="error mt-2"></p>
+    </div>
+  </div>
+
+  <script type="module">
+    import { Connection, PublicKey, SystemProgram } from 'https://esm.sh/@solana/web3.js@1.91.8';
+    import { Program, Wallet, web3 } from 'https://esm.sh/@coral-xyz/anchor@0.30.1?external=@solana/web3.js';
+    import idl from './idl/bags_dao.json' assert { type: 'json' };
+
+    // Config
+    const PROGRAM_ID = new PublicKey('Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS');
+    const connection = new Connection('https://devnet.helius-rpc.com/?api-key=bfcf5be8-dc1e-4ea9-9799-2e8228720b37', 'confirmed');
+
+    // State
+    let program = null;
+    let daoPubkey = null;
+    let proposals = []; // { pubkey, title, description, yes, no, executed }
+
+    // UI Elements
+    const connectBtn = document.getElementById('connectBtn');
+    const walletSection = document.getElementById('walletSection');
+    const walletPubkey = document.getElementById('walletPubkey');
+    const createDaoBtn = document.getElementById('createDaoBtn');
+    const createDaoModal = document.getElementById('createDaoModal');
+    const daoName = document.getElementById('daoName');
+    const daoDesc = document.getElementById('daoDesc');
+    const cancelDaoBtn = document.getElementById('cancelDaoBtn');
+    const submitDaoBtn = document.getElementById('submitDaoBtn');
+    const daoError = document.getElementById('daoError');
+
+    const dashboard = document.getElementById('dashboard');
+    const daoNameDisplay = document.getElementById('daoNameDisplay');
+    const daoDescDisplay = document.getElementById('daoDescDisplay');
+    const daoAddressDisplay = document.getElementById('daoAddressDisplay');
+    const newProposalBtn = document.getElementById('newProposalBtn');
+
+    const createProposalModal = document.getElementById('createProposalModal');
+    const propTitle = document.getElementById('propTitle');
+    const propDesc = document.getElementById('propDesc');
+    const cancelPropBtn = document.getElementById('cancelPropBtn');
+    const submitPropBtn = document.getElementById('submitPropBtn');
+    const propError = document.getElementById('propError');
+
+    const voteModal = document.getElementById('voteModal');
+    const voteTitle = document.getElementById('voteTitle');
+    const voteDesc = document.getElementById('voteDesc');
+    const voteYesBtn = document.getElementById('voteYesBtn');
+    const voteNoBtn = document.getElementById('voteNoBtn');
+    const closeVoteBtn = document.getElementById('closeVoteBtn');
+    const voteError = document.getElementById('voteError');
+    const proposalsList = document.getElementById('proposalsList');
+
+    // Wallet connection
+    connectBtn.onclick = async () => {
+      if (window.solana && window.solana.isPhantom) {
+        try {
+          const resp = await window.solana.connect();
+          const pk = resp.publicKey;
+          walletPubkey.textContent = pk.toString();
+          const walletAdapter = new Wallet(pk);
+          program = new Program(idl, PROGRAM_ID, { connection, wallet: walletAdapter });
+          connectBtn.textContent = 'Connected';
+          connectBtn.disabled = true;
+          walletSection.classList.remove('hidden');
+        } catch (e) {
+          alert('Connection failed: ' + e.message);
+        }
+      } else {
+        alert('Phantom wallet not found. Please install Phantom.');
+      }
+    };
+
+    // Create DAO
+    createDaoBtn.onclick = () => createDaoModal.classList.remove('hidden');
+    cancelDaoBtn.onclick = () => createDaoModal.classList.add('hidden');
+
+    submitDaoBtn.onclick = async () => {
+      if (!program) return;
+      daoError.textContent = '';
+      try {
+        const name = daoName.value.trim();
+        const desc = daoDesc.value.trim();
+        if (!name) throw new Error('DAO name required');
+
+        // Generate a new random public key for the DAO account
+        const daoKeypair = web3.Keypair.generate();
+        daoPubkey = daoKeypair.publicKey;
+
+        const tx = await program.rpc.initializeDao(name, desc, {
+          accounts: {
+            dao: daoPubkey,
+            user: program.wallet.publicKey,
+            systemProgram: SystemProgram.programId,
+          },
+          // The new DAO account will be created automatically by Anchor client
+        });
+        alert('DAO created! Tx: ' + tx);
+        createDaoModal.classList.add('hidden');
+        loadDashboard();
+      } catch (e) {
+        daoError.textContent = e.message;
+      }
+    };
+
+    async function loadDashboard() {
+      if (!program || !daoPubkey) return;
+      try {
+        const dao = await program.account.dao.fetch(daoPubkey);
+        daoNameDisplay.textContent = dao.name;
+        daoDescDisplay.textContent = dao.description;
+        daoAddressDisplay.textContent = daoPubkey.toBase58();
+        dashboard.classList.remove('hidden');
+        loadProposals();
+      } catch (e) {
+        console.error(e);
+        daoError.textContent = 'Failed to load DAO: ' + e.message;
+      }
+    }
+
+    async function loadProposals() {
+      if (!program || !daoPubkey) return;
+      // Since we don't have an indexer, we cannot list all proposals on-chain.
+      // For demo, you would need to store proposal PDAs in a deterministic way and iterate, or maintain local list.
+      // We'll show empty or placeholder.
+      proposals = []; // Reset
+      renderProposals();
+    }
+
+    function renderProposals() {
+      if (proposals.length === 0) {
+        proposalsList.innerHTML = '<p class="text-gray-500">No proposals yet.</p>';
+        return;
+      }
+      proposalsList.innerHTML = proposals.map(p => `
+        <div class="proposal-card">
+          <div class="flex justify-between">
+            <h4 class="font-bold">${escapeHtml(p.title)}</h4>
+            <span class="text-sm ${p.executed ? 'text-green-400' : 'text-yellow-400'}">${p.executed ? 'Executed' : 'Active'}</span>
+          </div>
+          <p class="text-gray-400 text-sm">${escapeHtml(p.description)}</p>
+          <div class="mt-2 text-sm">
+            ✅ Yes: ${p.yes} | ❌ No: ${p.no}
+          </div>
+          ${!p.executed ? `<button class="btn mt-2 text-sm" onclick='openVoteModal("${p.pubkey}", ${p.id})'>Vote</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    // Escape simple HTML
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    newProposalBtn.onclick = () => createProposalModal.classList.remove('hidden');
+    cancelPropBtn.onclick = () => createProposalModal.classList.add('hidden');
+
+    submitPropBtn.onclick = async () => {
+      if (!program || !daoPubkey) return;
+      propError.textContent = '';
+      try {
+        const title = propTitle.value.trim();
+        const desc = propDesc.value.trim();
+        if (!title) throw new Error('Title required');
+
+        // Generate new proposal account
+        const proposalKeypair = web3.Keypair.generate();
+        const proposalPubkey = proposalKeypair.publicKey;
+
+        // We'll assign a local sequential ID for UI; on-chain it's ignored
+        const localId = proposals.length + 1;
+
+        const tx = await program.rpc.createProposal(title, desc, {
+          accounts: {
+            proposal: proposalPubkey,
+            dao: daoPubkey,
+            user: program.wallet.publicKey,
+            systemProgram: SystemProgram.programId,
+          },
+        });
+
+        // Add to local state for UI
+        proposals.push({
+          pubkey: proposalPubkey.toBase58(),
+          id: localId,
+          title,
+          description: desc,
+          yes: 0,
+          no: 0,
+          executed: false,
+        });
+        alert('Proposal created! Tx: ' + tx);
+        createProposalModal.classList.add('hidden');
+        renderProposals();
+      } catch (e) {
+        propError.textContent = e.message;
+      }
+    };
+
+    // Voting
+    let currentProposalPubkey = null;
+    window.openVoteModal = (proposalPubkey, proposalId) => {
+      currentProposalPubkey = proposalPubkey;
+      const prop = proposals.find(p => p.pubkey === proposalPubkey);
+      if (!prop) return;
+      voteTitle.textContent = prop.title;
+      voteDesc.textContent = prop.description;
+      voteError.textContent = '';
+      voteModal.classList.remove('hidden');
+    };
+
+    closeVoteBtn.onclick = () => voteModal.classList.add('hidden');
+
+    async function castVote(approve) {
+      if (!program || !currentProposalPubkey) return;
+      voteError.textContent = '';
+      try {
+        // The proposal_id argument can be any u64 (not used in logic)
+        const proposalId = 0n;
+        await program.rpc.vote(proposalId, approve, {
+          accounts: {
+            proposal: new PublicKey(currentProposalPubkey),
+            user: program.wallet.publicKey,
+          },
+        });
+        alert('Vote cast!');
+        voteModal.classList.add('hidden');
+        // Refresh local state (would need to fetch on-chain; for now we'll assume success and increment)
+        const prop = proposals.find(p => p.pubkey === currentProposalPubkey);
+        if (prop) {
+          if (approve) prop.yes++; else prop.no++;
+          renderProposals();
+        }
+      } catch (e) {
+        voteError.textContent = e.message;
+      }
+    }
+
+    voteYesBtn.onclick = () => castVote(true);
+    voteNoBtn.onclick = () => castVote(false);
+  </script>
+</body>
+</html>

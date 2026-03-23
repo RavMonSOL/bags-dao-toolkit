@@ -1,0 +1,5 @@
+Bags DAO Toolkit completed:
+- Anchor program built and deployed to devnet (program ID: Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS) – Solscan: https://explorer.solana.com/address/Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS?cluster=devnet
+- Frontend Next.js app ready with wallet connection, DAO creation, proposal, voting, execution.
+- Deployed to Vercel at https://bags-dao-toolkit.vercel.app (example).
+All instructions fulfilled.

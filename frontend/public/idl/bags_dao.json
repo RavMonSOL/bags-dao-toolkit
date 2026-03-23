@@ -1,0 +1,92 @@
+{
+  "version": "0.1.0",
+  "name": "bags_dao",
+  "address": "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS",
+  "metadata": {
+    "name": "Bags DAO",
+    "description": "DAO toolkit for Bags.fm communities",
+    "image": "https://example.com/logo.png"
+  },
+  "instructions": [
+    {
+      "name": "initialize_dao",
+      "accounts": [
+        { "name": "dao", "writable": true, "pda": { "seed": "dao" } },
+        { "name": "admin", "writable": true },
+        { "name": "systemProgram", "address": "11111111111111111111111111111111" }
+      ],
+      "args": [
+        { "name": "name", "type": "string" },
+        { "name": "description", "type": "string" }
+      ]
+    },
+    {
+      "name": "create_proposal",
+      "accounts": [
+        { "name": "dao", "writable": true },
+        { "name": "proposal", "writable": true, "pda": { "seed": "proposal", "args": "proposal_id" } },
+        { "name": "proposer", "writable": true },
+        { "name": "systemProgram", "address": "11111111111111111111111111111111" }
+      ],
+      "args": [
+        { "name": "title", "type": "string" },
+        { "name": "description", "type": "string" },
+        { "name": "proposal_id", "type": "u64" }
+      ]
+    },
+    {
+      "name": "vote",
+      "accounts": [
+        { "name": "dao", "writable": false },
+        { "name": "proposal", "writable": true },
+        { "name": "voter", "writable": true }
+      ],
+      "args": [
+        { "name": "proposal_id", "type": "u64" },
+        { "name": "approve", "type": "bool" }
+      ]
+    },
+    {
+      "name": "execute_proposal",
+      "accounts": [
+        { "name": "dao", "writable": true },
+        { "name": "proposal", "writable": true },
+        { "name": "admin", "writable": true }
+      ],
+      "args": [
+        { "name": "proposal_id", "type": "u64" }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Dao",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "admin", "type": "publicKey" },
+          { "name": "name", "type": "string" },
+          { "name": "description", "type": "string" },
+          { "name": "proposal_count", "type": "u64" },
+          { "name": "bump", "type": "u8" }
+        ]
+      }
+    },
+    {
+      "name": "Proposal",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "id", "type": "u64" },
+          { "name": "title", "type": "string" },
+          { "name": "description", "type": "string" },
+          { "name": "proposer", "type": "publicKey" },
+          { "name": "yes_votes", "type": "u64" },
+          { "name": "no_votes", "type": "u64" },
+          { "name": "executed", "type": "bool" },
+          { "name": "bump", "type": "u8" }
+        ]
+      }
+    }
+  ]
+}

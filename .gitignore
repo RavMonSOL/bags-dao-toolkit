@@ -1,0 +1,9 @@
+node_modules/
+target/
+.next/
+.out/
+.vercel
+.env.local
+wal.txt
+.DS_Store
+*.log
